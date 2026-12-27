@@ -1,0 +1,51 @@
+name: Build NicoBE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup MSVC (for NicoBE.Mkv)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build NicoBE
+        shell: pwsh
+        run: |
+          if (Test-Path .\tools\build.ps1) {
+            .\tools\build.ps1
+          } else {
+            dotnet publish src/NicoBE/NicoBE.csproj -c Release -r win-x64 --self-contained false -o publish/NicoBE
+          }
+
+      - name: Package Build Output
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          if (Test-Path .\publish) {
+            Compress-Archive -Path .\publish\* -DestinationPath dist\NicoBE-custom.zip -Force
+          } elseif (Test-Path .\src\NicoBE\bin\Release\net10.0-windows) {
+            Compress-Archive -Path .\src\NicoBE\bin\Release\net10.0-windows\* -DestinationPath dist\NicoBE-custom.zip -Force
+          } else {
+            Get-ChildItem -Recurse -Filter NicoBE.exe
+            exit 1
+          }
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NicoBE-custom
+          path: dist/NicoBE-custom.zip
