@@ -24,25 +24,13 @@ jobs:
 
       - name: Build NicoBE
         shell: pwsh
-        run: |
-          if (Test-Path .\tools\build.ps1) {
-            .\tools\build.ps1
-          } else {
-            dotnet publish src/NicoBE/NicoBE.csproj -c Release -r win-x64 --self-contained false -o publish/NicoBE
-          }
+        run: .\tools\build.ps1
 
       - name: Package Build Output
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          if (Test-Path .\publish) {
-            Compress-Archive -Path .\publish\* -DestinationPath dist\NicoBE-custom.zip -Force
-          } elseif (Test-Path .\src\NicoBE\bin\Release\net10.0-windows) {
-            Compress-Archive -Path .\src\NicoBE\bin\Release\net10.0-windows\* -DestinationPath dist\NicoBE-custom.zip -Force
-          } else {
-            Get-ChildItem -Recurse -Filter NicoBE.exe
-            exit 1
-          }
+          Compress-Archive -Path .\app\* -DestinationPath dist\NicoBE-custom.zip -Force
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
