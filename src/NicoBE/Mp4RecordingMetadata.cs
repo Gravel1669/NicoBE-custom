@@ -26,7 +26,17 @@ public sealed record Mp4RecordingMetadata([property:JsonRequired] int Version,[p
     }
     public static Mp4RecordingMetadata Read(string path,CancellationToken token)
     {
-        var json=Mp4UuidBox.Read(path,Id,65536,token)??throw new InvalidDataException("このMP4にはNicoBEの録画メタデータがありません。");
+        var json=Mp4UuidBox.Read(path,Id,65536,token);
+        if(json==null)
+        {
+            if(PscReader.TryReadSidecar(path,out var psc)&&psc!=null)
+            {
+                var fallback=new Mp4RecordingMetadata(1,psc.PlaybackZeroUtc,psc.PlaybackZeroUtc,psc.ServiceId,psc.NetworkId,Path.GetFileName(path),86400.0,0.0,0.0);
+                fallback.Validate();
+                return fallback;
+            }
+            throw new InvalidDataException("このMP4にはNicoBEの録画メタデータがありません。");
+        }
         var data=Mp4UuidBox.Deserialize<Mp4RecordingMetadata>(json);data.Validate();return data;
     }
     public RecordingInfo Recording(string path)=>new(path,ServiceId,NetworkId,0,PlaybackZeroUtc,PlaybackZeroUtc.AddSeconds(DurationSeconds),0);
